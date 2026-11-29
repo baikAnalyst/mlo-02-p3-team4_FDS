@@ -1,3 +1,4 @@
+# aegis 네임스페이스. 앱 파드는 모두 여기에 띄운다.
 apiVersion: v1
 kind: Namespace
 metadata:

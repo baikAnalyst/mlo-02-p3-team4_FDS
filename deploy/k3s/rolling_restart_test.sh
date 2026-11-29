@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# ==============================================================================
-# AEGIS-FDS Zero-Downtime Rolling Update Verification Script
-# Tests Gateway availability during `kubectl rollout restart deployment/gateway`
-# Target: 0 failed requests (100% availability during rolling deployment)
-# ==============================================================================
+# 게이트웨이 롤링 재시작 중 요청 실패 확인
+# - 목적: kubectl rollout restart deployment/gateway 동안 요청이 끊기지 않는지 확인 (목표: 실패 0건)
+# - 입력: 인자 1 확인 주소(기본 http://localhost/ready), 인자 2 시간(초, 기본 30), 인자 3 초당 요청 수(기본 10)
+# - 출력: 성공·실패 건수와 가용률
+# - 하지 않는 것: 파드 강제 종료, 노드 장애 (파드 1개 정상 종료 시험은 scripts/k3s_recovery_demo.py)
+# 실행: bash deploy/k3s/rolling_restart_test.sh
 set -euo pipefail
 
 TARGET_URL="${1:-http://localhost/ready}"
@@ -12,7 +13,7 @@ REQ_PER_SEC="${3:-10}"
 NAMESPACE="${NAMESPACE:-aegis}"
 DEPLOYMENT="${DEPLOYMENT:-gateway}"
 
-# Detect kubectl or k3s kubectl
+# kubectl 또는 k3s kubectl 찾기
 if command -v kubectl >/dev/null 2>&1; then
   K8S="kubectl"
 elif command -v k3s >/dev/null 2>&1; then
@@ -36,7 +37,7 @@ SUCCESS_REQ=0
 FAILED_REQ=0
 TMP_RES=$(mktemp)
 
-# Background sender loop
+# 백그라운드 요청 반복
 send_requests() {
   local end_time=$((SECONDS + DURATION_SEC))
   local delay
@@ -49,12 +50,12 @@ send_requests() {
   done
 }
 
-# Start sending requests in background
+# 백그라운드에서 요청 보내기 시작
 send_requests &
 SENDER_PID=$!
 echo "Traffic generator started (PID: ${SENDER_PID})"
 
-# Wait 3 seconds for baseline traffic to establish
+# 기준 트래픽이 잡히도록 3초 기다림
 sleep 3
 
 echo "Triggering rolling restart..."
@@ -66,7 +67,7 @@ ${K8S} rollout status deployment/"${DEPLOYMENT}" -n "${NAMESPACE}" --timeout=60s
 echo "Rollout completed. Waiting for traffic generation to conclude..."
 wait "${SENDER_PID}" || true
 
-# Compute statistics
+# 결과 집계
 TOTAL_REQ=$(wc -l < "${TMP_RES}")
 SUCCESS_REQ=$(grep -c -E "^(200|301|302|401|403)$" "${TMP_RES}" || true)
 FAILED_REQ=$(grep -c -E "^(000|500|502|503|504)$" "${TMP_RES}" || true)

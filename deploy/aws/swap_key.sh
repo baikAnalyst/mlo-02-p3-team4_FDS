@@ -1,19 +1,14 @@
 #!/usr/bin/env bash
-# ==============================================================================
-# swap_key.sh — Aegis-FDS Alchemy API Key Hot-Swap Script
-# Usage:
-#   bash swap_key.sh <N>
-# Example:
-#   bash swap_key.sh 2   # Switches to ALCHEMY_KEY_2 defined in .env
-#
-# Actions:
-#   1. Validates ALCHEMY_KEY_<N> in .env
-#   2. Backs up .env with timestamped filename
-#   3. Updates ALCHEMY_WSS_URL in .env
-#   4. Gracefully restarts aegis-collector (systemd / process) and aegis-gateway
-#      without affecting Kafka, Spark, ClickHouse, Mongo, or Redis
-#   5. Logs masked key rotation event to ~/soak_events.log
-# ==============================================================================
+# 수집기 공급자(Alchemy) 키 교체
+# - 목적: 사용량 한도에 닿기 전에 수집기가 쓰는 키를 바꾼다
+# - 입력: 키 번호 N (.env 의 ALCHEMY_KEY_<N>)
+# - 처리/규칙:
+#   1) .env 에 ALCHEMY_KEY_<N> 이 있는지 확인
+#   2) .env 를 시각 붙은 이름으로 백업
+#   3) .env 의 ALCHEMY_WSS_URL 갱신
+#   4) 수집기와 게이트웨이만 다시 시작 (Kafka·Spark·ClickHouse·Mongo·Redis 는 그대로)
+#   5) 키를 가린 교체 기록을 ~/soak_events.log 에 남긴다
+# 실행: bash deploy/aws/swap_key.sh 2
 
 set -euo pipefail
 
@@ -39,7 +34,7 @@ if [ ! -f "$ENV_FILE" ]; then
     exit 1
 fi
 
-# 1. Read target key value from .env
+# 1. .env 에서 바꿀 키 값을 읽는다
 RAW_KEY=$(grep "^${TARGET_VAR}=" "$ENV_FILE" | cut -d'=' -f2- | tr -d '\r' | tr -d '"' | tr -d "'" || true)
 
 if [ -z "$RAW_KEY" ]; then
@@ -48,14 +43,14 @@ if [ -z "$RAW_KEY" ]; then
     exit 1
 fi
 
-# Formulate complete WSS URL
+# 전체 WSS 주소를 만든다
 if [[ "$RAW_KEY" =~ ^wss:// ]]; then
     NEW_WSS_URL="$RAW_KEY"
 else
     NEW_WSS_URL="wss://eth-mainnet.g.alchemy.com/v2/${RAW_KEY}"
 fi
 
-# Mask key for secure logging
+# 기록에 남길 때 키를 가린다
 KEY_LEN=${#RAW_KEY}
 if [ "$KEY_LEN" -gt 10 ]; then
     MASKED_KEY="${RAW_KEY:0:6}...${RAW_KEY: -4}"
@@ -92,7 +87,7 @@ if command -v systemctl &>/dev/null && systemctl is-active --quiet aegis-collect
     RESTARTED_COLLECTOR=true
     echo "aegis-collector systemd service restarted."
 else
-    # Check for standalone python collector process
+    # systemd 가 아니라 단독 실행 중인 수집기 프로세스가 있는지 확인
     COLLECTOR_PIDS=$(pgrep -f "collector_alchemy.py" || true)
     if [ -n "$COLLECTOR_PIDS" ]; then
         echo "Found running collector process PID(s): $COLLECTOR_PIDS"
@@ -109,7 +104,7 @@ RESTART_END=$(date +%s)
 GAP_SECONDS=$((RESTART_END - RESTART_START))
 echo ">> 수집기 재시작 소요 시간: 약 ${GAP_SECONDS}초 (수집 공백 발생, Kafka/Spark 등 데이터 파이프라인 무중단 유지)"
 
-# B. Restart Gateway container if running (ensures config consistency, zero downtime on Kafka/Spark/Mongo)
+# B. 게이트웨이 컨테이너가 떠 있으면 다시 시작 (설정을 맞추기 위해서다. Kafka·Spark·Mongo 는 그대로)
 if docker ps --format '{{.Names}}' | grep -q "^aegis-gateway$"; then
     echo "Restarting aegis-gateway container..."
     docker compose -f "$PROJECT_ROOT/docker-compose.aws.yml" restart gateway

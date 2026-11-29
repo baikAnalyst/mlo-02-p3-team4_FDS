@@ -1,3 +1,4 @@
+# Spark 2단계 탐지(L1~L8) 파드 1개(local[2])와 체크포인트 보관용 PVC. 이미지 안의 코드를 쓴다(hostPath 마운트 없음).
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

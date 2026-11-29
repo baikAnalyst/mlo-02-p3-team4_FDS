@@ -1,3 +1,4 @@
+# 무중단 시험 Job 과 권한. scripts/k3s_recovery_demo.py 를 클러스터 안에서 한 번 실행한다.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -10,7 +11,7 @@ metadata:
   name: recovery-demo
   namespace: aegis
 rules:
-  # Namespace-scoped demo permission; remove after demonstration.
+  # 시연용 네임스페이스 권한. 시연이 끝나면 지운다.
   - apiGroups: [""]
     resources: [pods]
     verbs: [get, list, delete]
@@ -35,7 +36,7 @@ metadata:
   name: recovery-demo
   namespace: aegis
 spec:
-  # Never rerun an injected fault automatically.
+  # 주입한 장애를 자동으로 다시 실행하지 않는다.
   backoffLimit: 0
   activeDeadlineSeconds: 900
   template:
@@ -52,7 +53,7 @@ spec:
         fsGroup: 10001
       containers:
         - name: demo
-          # Uses the already imported app image; no new registry pull needed.
+          # 이미 넣어 둔 앱 이미지를 쓴다. 레지스트리에서 새로 받지 않는다.
           image: aegis-gateway:latest
           imagePullPolicy: Never
           command: [python, -u, /demo/k3s_recovery_demo.py]

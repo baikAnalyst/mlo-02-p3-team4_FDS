@@ -1,3 +1,4 @@
+# 메인넷 USDT 수집기 파드. Alchemy WebSocket 으로 받아 게이트웨이로 보내고 녹화 파일도 남긴다.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

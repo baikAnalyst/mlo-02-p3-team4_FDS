@@ -25,7 +25,7 @@ Parameters:
     Description: "App node (K3s): gateway x2, collector, spark, publisher, alert-consumer, nginx, monitoring"
   DataInstanceType:
     Type: String
-    Default: m5.xlarge
+    Default: m5.2xlarge
     AllowedValues: [m5.xlarge, m5.2xlarge]
     Description: "Data node (Compose): mongo, redis, kafka, clickhouse. Check the Kafka CPU distribution before choosing"
   DataPrivateIp:
@@ -58,7 +58,7 @@ Conditions:
   WantSsmEndpoints: !Equals [!Ref CreateSsmEndpoints, "true"]
 
 Resources:
-  # ---------- Network ----------
+  # ---------- 네트워크 ----------
   Vpc:
     Type: AWS::EC2::VPC
     Properties:
@@ -126,7 +126,7 @@ Resources:
       SubnetId: !Ref PublicSubnet
       RouteTableId: !Ref PublicRt
 
-  # Private route table: local VPC route only. No 0.0.0.0/0 (no NAT, no IGW).
+  # 프라이빗 라우팅 테이블: VPC 내부 경로만 둔다. 0.0.0.0/0 없음 (NAT·IGW 없음).
   PrivateRt:
     Type: AWS::EC2::RouteTable
     Properties:
@@ -141,7 +141,7 @@ Resources:
       SubnetId: !Ref PrivateSubnet
       RouteTableId: !Ref PrivateRt
 
-  # S3 gateway endpoint (free): image tarballs + Amazon Linux 2023 package repos
+  # S3 게이트웨이 엔드포인트(무료): 이미지 묶음과 Amazon Linux 2023 패키지 저장소
   S3GatewayEndpoint:
     Type: AWS::EC2::VPCEndpoint
     Properties:
@@ -150,7 +150,7 @@ Resources:
       ServiceName: !Sub "com.amazonaws.${AWS::Region}.s3"
       RouteTableIds: [!Ref PrivateRt, !Ref PublicRt]
 
-  # ---------- Security groups ----------
+  # ---------- 보안 그룹 ----------
   AppSg:
     Type: AWS::EC2::SecurityGroup
     Properties:
@@ -189,7 +189,7 @@ Resources:
     Condition: HasCidr3
     Properties: { GroupId: !Ref AppSg, IpProtocol: tcp, FromPort: 8080, ToPort: 8080, CidrIp: !Ref AllowedCidr3, Description: loc3 }
 
-  # Data node: only the app node may connect, only on the data ports
+  # 데이터 노드: 앱 노드만, 데이터 포트로만 접속할 수 있다
   DataSg:
     Type: AWS::EC2::SecurityGroup
     Properties:
@@ -247,7 +247,7 @@ Resources:
       SecurityGroupIds: [!Ref EndpointSg]
       PrivateDnsEnabled: true
 
-  # ---------- Deploy bucket (private, SSE-S3): code bundle + image tarballs ----------
+  # ---------- 배포 버킷 (비공개, SSE-S3): 코드 묶음과 이미지 묶음 ----------
   DeployBucket:
     Type: AWS::S3::Bucket
     DeletionPolicy: Retain
@@ -267,7 +267,7 @@ Resources:
         - { Key: Project, Value: aegis-fds }
 
   # ---------- IAM ----------
-  # App node: SSM + read/write on the deploy bucket (it uploads image tarballs for the data node)
+  # 앱 노드: SSM + 배포 버킷 읽기·쓰기 (데이터 노드용 이미지 묶음을 올린다)
   AppRole:
     Type: AWS::IAM::Role
     Properties:
@@ -298,7 +298,7 @@ Resources:
     Properties:
       Roles: [!Ref AppRole]
 
-  # Data node: SSM + read-only on the deploy bucket
+  # 데이터 노드: SSM + 배포 버킷 읽기 전용
   DataRole:
     Type: AWS::IAM::Role
     Properties:
@@ -329,7 +329,7 @@ Resources:
     Properties:
       Roles: [!Ref DataRole]
 
-  # ---------- Launch templates (IMDSv2 required, encrypted gp3) ----------
+  # ---------- 시작 템플릿 (IMDSv2 필수, 암호화 gp3) ----------
   UbuntuLaunchTemplate:
     Type: AWS::EC2::LaunchTemplate
     Properties:
@@ -368,7 +368,7 @@ Resources:
             Tags:
               - { Key: Project, Value: aegis-fds }
 
-  # ---------- Instances (termination protection on) ----------
+  # ---------- 인스턴스 (종료 방지 켬) ----------
   AppInstance:
     Type: AWS::EC2::Instance
     DependsOn: PublicDefaultRoute
@@ -415,7 +415,7 @@ Resources:
           #!/bin/bash
           set -eux
           timedatectl set-timezone Asia/Seoul
-          # dnf repos are on S3 -> reachable through the S3 gateway endpoint (no NAT)
+          # dnf 저장소가 S3에 있어 S3 게이트웨이 엔드포인트로 받는다 (NAT 없음)
           dnf install -y docker tmux
           systemctl enable --now docker
           usermod -aG docker ec2-user || true

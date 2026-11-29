@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Aegis-FDS K3s Image Import Script (App Node)
-# Saves images built via Docker Compose and imports directly into K3s containerd
+# k3s 이미지 넣기 (앱 노드)
+# Docker Compose로 빌드한 이미지를 저장해 k3s containerd 에 바로 넣는다
 # ==============================================================================
 set -euo pipefail
 
@@ -14,10 +14,10 @@ IMAGES=(
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 
 echo "=== [1/2] Saving and tagging built images ==="
-# Map docker compose built images if needed
+# 필요하면 docker compose 로 빌드한 이미지 이름을 맞춘다
 docker tag aegis-fds-gateway:latest aegis-gateway:latest 2>/dev/null || true
 docker tag aegis-fds-spark:latest aegis-spark:latest 2>/dev/null || true
-# Collector is not in docker compose: build it here (build context = repo root)
+# 수집기는 docker compose 에 없어 여기서 빌드한다 (빌드 기준 = 저장소 루트)
 docker build -f "${REPO_ROOT}/collector/Dockerfile" -t aegis-collector:latest "${REPO_ROOT}"
 
 for img in "${IMAGES[@]}"; do

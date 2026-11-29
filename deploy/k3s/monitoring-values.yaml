@@ -1,5 +1,5 @@
-# Helm values for kube-prometheus-stack
-# Installed in namespace: monitoring via:
+# kube-prometheus-stack Helm 설정값
+# monitoring 네임스페이스에 설치:
 # helm install mon prometheus-community/kube-prometheus-stack -n monitoring --create-namespace -f deploy/k3s/monitoring-values.yaml
 
 defaultRules:

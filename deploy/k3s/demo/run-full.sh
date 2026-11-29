@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rehearsal: recovery demo, then fresh detection bots and read-only STR verification.
+# 리허설: 무중단 시험을 돌린 뒤, 탐지 봇을 새로 돌리고 STR 초안을 읽기 전용으로 확인한다.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT"

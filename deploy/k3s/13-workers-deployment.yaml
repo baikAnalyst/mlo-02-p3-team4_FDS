@@ -1,3 +1,4 @@
+# publisher(outbox → Kafka)와 alert-consumer(경보 → 사건·동결) 파드.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

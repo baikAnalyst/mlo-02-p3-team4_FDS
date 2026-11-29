@@ -1,3 +1,4 @@
+# 게이트웨이(FastAPI) 파드 2개. 1단계 판정(R01~R07)과 직원 API.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

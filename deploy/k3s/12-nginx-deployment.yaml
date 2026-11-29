@@ -1,3 +1,4 @@
+# nginx 리버스 프록시. 외부 요청을 받는 유일한 입구 (Basic Auth, /docs 차단).
 apiVersion: apps/v1
 kind: Deployment
 metadata:

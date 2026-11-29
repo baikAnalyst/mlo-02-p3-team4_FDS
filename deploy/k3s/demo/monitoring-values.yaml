@@ -1,6 +1,6 @@
-# Helm values for kube-prometheus-stack
-# Installed in namespace: monitoring via:
-# helm install mon prometheus-community/kube-prometheus-stack -n monitoring --create-namespace -f deploy/k3s/monitoring-values.yaml
+# kube-prometheus-stack Helm 설정값 (무중단 시험·시연용)
+# monitoring 네임스페이스에 설치 (절차: deploy/k3s/demo/OPERATIONS.md):
+# helm install mon prometheus-community/kube-prometheus-stack -n monitoring --create-namespace -f deploy/k3s/demo/monitoring-values.yaml
 
 defaultRules:
   create: true
@@ -8,7 +8,7 @@ defaultRules:
 alertmanager:
   enabled: false
 
-# K3s packages these components differently; do not create unreachable scrape targets.
+# k3s는 이 구성 요소를 다르게 묶어 두므로, 수집할 수 없는 대상은 만들지 않는다.
 kubeControllerManager:
   enabled: false
 kubeScheduler:

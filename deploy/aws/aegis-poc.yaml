@@ -35,7 +35,7 @@ Conditions:
   HasCidr3: !Not [!Equals [!Ref AllowedCidr3, ""]]
 
 Resources:
-  # ---------- Network ----------
+  # ---------- 네트워크 ----------
   Vpc:
     Type: AWS::EC2::VPC
     Properties:
@@ -92,7 +92,7 @@ Resources:
       SubnetId: !Ref PublicSubnet
       RouteTableId: !Ref PublicRt
 
-  # ---------- Security group: 80/443/8080 from allowed IPs only, no 22 ----------
+  # ---------- 보안 그룹: 등록한 IP만 80·443·8080, 22 미개방 ----------
   AppSg:
     Type: AWS::EC2::SecurityGroup
     Properties:
@@ -132,7 +132,7 @@ Resources:
     Condition: HasCidr3
     Properties: { GroupId: !Ref AppSg, IpProtocol: tcp, FromPort: 8080, ToPort: 8080, CidrIp: !Ref AllowedCidr3, Description: loc3 }
 
-  # ---------- Deploy bucket (private, SSE-S3) ----------
+  # ---------- 배포 버킷 (비공개, SSE-S3) ----------
   DeployBucket:
     Type: AWS::S3::Bucket
     DeletionPolicy: Retain
@@ -151,7 +151,7 @@ Resources:
       Tags:
         - { Key: Project, Value: aegis-fds }
 
-  # ---------- IAM: SSM + read-only on the deploy bucket ----------
+  # ---------- IAM: SSM + 배포 버킷 읽기 전용 ----------
   Ec2Role:
     Type: AWS::IAM::Role
     Properties:
@@ -182,7 +182,7 @@ Resources:
     Properties:
       Roles: [!Ref Ec2Role]
 
-  # ---------- EC2 (IMDSv2 required, encrypted gp3, termination protection) ----------
+  # ---------- EC2 (IMDSv2 필수, 암호화 gp3, 종료 방지) ----------
   AppLaunchTemplate:
     Type: AWS::EC2::LaunchTemplate
     Properties:

@@ -1,6 +1,6 @@
-# Data Node (Private Subnet) - Stateful Infrastructure
-# Aegis-FDS Specification v2.4 §9.6
-# Managed via Docker Compose on Data Node (m5.xlarge)
+# 데이터 노드 (프라이빗 서브넷) 상태 저장 서비스
+# 정의서 v2.4 9.6절
+# 데이터 노드(m5.2xlarge)에서 Docker Compose 로 실행
 
 services:
   redis:

@@ -1,3 +1,4 @@
+# 무중단 시험 Job 의 지표를 Prometheus 가 수집하게 하는 PodMonitor.
 apiVersion: monitoring.coreos.com/v1
 kind: PodMonitor
 metadata:
