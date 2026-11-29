@@ -1,10 +1,10 @@
-# AWS 1차 침지(25시간) 원본 복구 및 재검증 보고서
+# AWS 1차 침지(Docker Compose, 수집 25시간 43분) 원본 복구 및 재검증 보고서
 
 **문서 번호**: AEGIS-SOAK-20261121-02
 **작성일**: 2026-11-29 KST
 **대상**: AWS 1차 침지 서버 `aegis-poc` (Docker Compose, m5.2xlarge, 서울 리전)
 **근거**: 1차 침지 서버 디스크에서 2026-11-29에 꺼낸 원본 묶음 `soak1_20261121.tar.gz`
-**관련 문서**: [1차 침지 기록 재검증 보고서(정정본)](AWS_SOAK_TEST_25H_REPORT.md), [2차 침지 점검 보고서](AWS_SOAK_TEST_20261125_REPORT.md), [데이터 통계 보고서](DATASET_STATISTICS_20261125_REPORT.md)
+**관련 문서**: [2차 침지 점검 보고서](AWS_SOAK_TEST_20261125_REPORT.md), [데이터 통계 보고서](DATASET_STATISTICS_20261125_REPORT.md)
 
 ## 1. 판정
 
