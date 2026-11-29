@@ -107,7 +107,7 @@ create_topic() {
     docker exec aegis-kafka /opt/kafka/bin/kafka-topics.sh \
         --bootstrap-server localhost:9092 \
         --create --if-not-exists \
-        --topic "$topic" --partitions 1 --replication-factor 1 > /dev/null 2>&1 || true
+        --topic "$topic" --partitions 3 --replication-factor 1 > /dev/null 2>&1 || true
 }
 create_topic "transfer.events.v1"
 create_topic "transfer.rejected.v1"
