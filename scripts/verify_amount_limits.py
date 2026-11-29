@@ -1,7 +1,15 @@
-"""Offline R05/L2 boundary and configuration checks. No DB or API calls.
+"""R05(단일 고액 송금)와 L2(쪼개서 대량 송금)가 같은 금액 기준을 쓰는지, 기준 경계에서 맞게 판정하는지 확인한다.
 
-Run using the project's Python environment. Optional R05_LIMIT_USDT override
-checks that both engines continue to share the same threshold.
+- 목적: 게이트웨이(R05)와 Spark(L2)의 기준값이 어긋나 한쪽만 걸리는 빈틈이 없는지 오프라인으로 확인
+- 입력: fds/common의 R05_LIMIT_USDT·WHALE_LIMIT_USDT, fds/spark/config.py의 L2_MIN_DAY_SUM (환경 변수 R05_LIMIT_USDT로 바꿔 볼 수 있다)
+- 출력: 모두 맞으면 "PASS ..." 한 줄, 틀리면 AssertionError
+- 처리/규칙:
+  1) 세 기준값이 같은지 확인
+  2) R05: 기준보다 0.000001 적으면 통과, 기준과 같거나 크면 보류
+  3) L2: 하루 합계가 기준보다 0.000001 적으면 안 걸리고, 기준 이상이면 걸린다. 한 건이 기준 이상이면 L2가 아니다(R05 몫)
+- 하지 않는 것: DB·Redis·API 연결 (보류·화이트리스트 함수는 가짜로 바꿔 끼운다)
+
+실행: python -I scripts/verify_amount_limits.py  (레포 루트, 프로젝트 가상환경)
 """
 import asyncio
 import sys
@@ -60,4 +68,4 @@ if __name__ == '__main__':
     assert holds.WHALE_LIMIT == Decimal(WHALE_LIMIT_USDT)
     asyncio.run(verify_r05())
     verify_l2()
-    print(f'PASS R05/L2 shared threshold and amount boundaries: {R05_LIMIT_USDT} USDT')
+    print(f'PASS R05·L2 공통 기준과 금액 경계 확인: {R05_LIMIT_USDT} USDT')
