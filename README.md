@@ -43,7 +43,7 @@ AEGIS-FDS는 이더리움 메인넷 USDT 거래와 시뮬레이터 봇 거래를
 
 | 이름 | 역할 | 담당 |
 |---|---|---|
-| 백선영 | INFRA · 아키텍트 · PM | 전체 설계·일정, AWS·k3s 인프라와 배포(`deploy/`), 수집기(`collector/`), 봇(`bots/`), 침지·무중단 검증 |
+| 백선영 | INFRA · 아키텍트 · PM | 전체 설계·일정, 배포(`deploy/`), compose, 수집기(`collector/`) |
 | 황유민 | DE · BE | 탐지 룰 기반 전체 기능 구현/ 데이터베이스 설계, Publisher·경보 소비자, 게이트웨이·직원 API(`fds/`) |
 | 박은서, 장기욱 | FE | React 기반 송금·관제 웹(web/), 송금 UI, 관리자 대시보드, 거래·사건 관리, 자금 흐름 시각화, 통계 분석, FastAPI·WebSocket 연동(`web/`) |
 
@@ -66,9 +66,6 @@ aegis-fds/
 │  └─ data/              데이터 노드(Redis·Mongo·Kafka·ClickHouse) 분리용 compose
 ├─ scripts/              오프라인 검사 (금액 기준, 봇 혼합 비율, 리플레이 입력)
 ├─ docs/                 API 명세, 테스트·데이터 보고서, 검증 캡처
-│  ├─ architecture/      AWS 아키텍처 그림
-│  ├─ design/            초기 기획서·아키텍처·관제 화면 시안
-│  └─ worklog/           작업 기록 (11/19, 11/20~22)
 └─ docker-compose.yml    로컬 전체 실행
 ```
 
@@ -89,7 +86,7 @@ aegis-fds/
 | 시뮬레이터 봇 | `bots/run_bots.py` 시나리오 16개 (주소는 모두 `BOT-` 접두어) | 룰마다 걸리도록 만든 이상거래 + 정상 거래. 실거래와 1:1 비율로 섞어 보냄 |
 | 블랙리스트 | 직원 API로 등록한 주소 | R07 차단, L5 위험 지갑 접촉 판단에 사용 |
 
-31시간 녹화 데이터 통계 ([`docs/DATASET_31H_STATISTICS_REPORT.md`](docs/DATASET_31H_STATISTICS_REPORT.md)):
+로컬에서 녹화한 31시간 데이터 통계 ([`docs/tests/data/20261119_local_31h/`](docs/tests/data/20261119_local_31h/README.md)):
 
 | 항목 | 값 |
 |---|---|
@@ -100,7 +97,7 @@ aegis-fds/
 | 금액 중앙값 / p99 | 100.14 USDT / 약 240,000 USDT |
 | 고유 송신 / 수신 지갑 | 232,807개 / 266,309개 |
 
-녹화 원본(JSONL)과 DB는 크기·개인정보 문제로 Git에 올리지 않는다. 11/19 메인넷 실데이터 E2E 검증 캡처는 [`docs/evidence/20261119/`](docs/evidence/20261119/README.md)에 있다.
+녹화 원본(JSONL)과 DB는 용량이 커서 Git에 올리지 않는다. 11/19 메인넷 실데이터 로컬 E2E 검증 캡처는 [`docs/tests/local_e2e/20261119/`](docs/tests/local_e2e/20261119/README.md)에 있다.
 
 ---
 
@@ -166,7 +163,7 @@ aegis-fds/
 | **스트리밍 · 2단계** | 10초 배치 L1~L8, 근거 재계산 | <img src="https://img.shields.io/badge/Apache_Spark-E25A1C?style=for-the-badge&logo=apachespark&logoColor=white" alt="Apache Spark"/> <img src="https://img.shields.io/badge/PySpark-E25A1C?style=for-the-badge&logo=apachespark&logoColor=white" alt="PySpark"/> |
 | **저장** | 원장 · 사건 · 감사 / 장기 분석 이력 | <img src="https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white" alt="MongoDB"/> <img src="https://img.shields.io/badge/Redis-FF4438?style=for-the-badge&logo=redis&logoColor=white" alt="Redis"/> <img src="https://img.shields.io/badge/ClickHouse-FFCC01?style=for-the-badge&logo=clickhouse&logoColor=black" alt="ClickHouse"/> |
 | **프론트** | 관리자 대시보드, 사용자 송금 화면 ([2-2](#2-2-관리자-대시보드)) | <img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React"/> <img src="https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite"/> <img src="https://img.shields.io/badge/TanStack_Query-FF4154?style=for-the-badge&logo=reactquery&logoColor=white" alt="TanStack Query"/> <img src="https://img.shields.io/badge/TanStack_Table-FF4154?style=for-the-badge" alt="TanStack Table"/> <img src="https://img.shields.io/badge/React_Flow-FF0072?style=for-the-badge" alt="React Flow"/> <img src="https://img.shields.io/badge/Recharts-22B5BF?style=for-the-badge" alt="Recharts"/> |
-| **배포 · 운영** | 로컬 · 클라우드 배포, 모니터링 | <img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker"/> <img src="https://img.shields.io/badge/K3s-FFC61C?style=for-the-badge&logo=k3s&logoColor=black" alt="K3s"/> <img src="https://img.shields.io/badge/AWS_EC2-FF9900?style=for-the-badge" alt="AWS EC2"/> <img src="https://img.shields.io/badge/Nginx-009639?style=for-the-badge&logo=nginx&logoColor=white" alt="Nginx"/> <img src="https://img.shields.io/badge/Prometheus-E6522C?style=for-the-badge&logo=prometheus&logoColor=white" alt="Prometheus"/> <img src="https://img.shields.io/badge/Grafana-F46800?style=for-the-badge&logo=grafana&logoColor=white" alt="Grafana"/> |
+| **배포 · 운영** | 로컬(Docker Compose) · AWS(k3s 2노드) 배포, 인프라 코드, 모니터링 | <img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker"/> <img src="https://img.shields.io/badge/K3s-FFC61C?style=for-the-badge&logo=k3s&logoColor=black" alt="K3s"/> <img src="https://img.shields.io/badge/AWS_EC2-FF9900?style=for-the-badge" alt="AWS EC2"/> <img src="https://img.shields.io/badge/CloudFormation-FF4F8B?style=for-the-badge" alt="CloudFormation"/> <img src="https://img.shields.io/badge/Nginx-009639?style=for-the-badge&logo=nginx&logoColor=white" alt="Nginx"/> <img src="https://img.shields.io/badge/Prometheus-E6522C?style=for-the-badge&logo=prometheus&logoColor=white" alt="Prometheus"/> <img src="https://img.shields.io/badge/Grafana-F46800?style=for-the-badge&logo=grafana&logoColor=white" alt="Grafana"/> <img src="https://img.shields.io/badge/Helm-0F1689?style=for-the-badge&logo=helm&logoColor=white" alt="Helm"/> |
 
 버전: Python 3.12 · FastAPI 0.115 · Kafka 4.3 (KRaft, 브로커 1대) · Spark 3.5.7 · Redis 7.4 · MongoDB 7.0 (replica set `rs0`) · ClickHouse 25.8 · React 19 · Vite 8
 
@@ -296,9 +293,9 @@ React + Vite로 만든 관제 콘솔이다. 게이트웨이의 직원 API와 Web
 
 #### 장기 가동 (AWS 1차 침지, 수집 25시간 43분)
 
-[`docs/AWS_SOAK_TEST_20261121_REPORT.md`](docs/AWS_SOAK_TEST_20261121_REPORT.md)
+[`docs/tests/soak/20261121_aws_soak1/`](docs/tests/soak/20261121_aws_soak1/README.md)
 
-- AWS EC2 단일 노드에서 메인넷 실데이터로 25시간 43분 연속 수집. 재검증에서 확인한 7개 항목을 모두 충족했다 (2-4).
+- AWS EC2 단일 노드에서 메인넷 실데이터로 25시간 43분 연속 수집.
 - 온체인 WebSocket 연결 끊김 0건, 전송 대상 494,458건이 MongoDB·ClickHouse 건수와 일치.
 - Kafka·ClickHouse의 순간 CPU 상승을 확인하고, 그 결과를 근거로 앱 노드와 데이터 노드를 나누는 k3s 2노드 배포를 설계했다.
 
@@ -306,49 +303,13 @@ React + Vite로 만든 관제 콘솔이다. 게이트웨이의 직원 API와 Web
 
 ![AWS 아키텍처](docs/architecture/aws_architecture.png)
 
-서울 리전에 전용 VPC를 만들고 앱 노드와 데이터 노드를 서브넷으로 나눴다. VPC·서브넷·보안 그룹·IAM 역할·엔드포인트는 CloudFormation 템플릿 하나로 만든다.
+앱 노드(m5.xlarge, k3s)와 데이터 노드(m5.2xlarge, Docker Compose)를 퍼블릭·프라이빗 서브넷으로 나눴다. 외부 요청은 등록한 IP만 nginx로 받고, 서버 접속은 SSM으로만 한다. 구성과 배포 순서는 [`deploy/aws/README.md`](deploy/aws/README.md)에 있다.
 
-| 노드 | 위치 | 구성 | 인스턴스 |
+| 시험 | 환경 | 결과 | 기록 |
 |---|---|---|---|
-| 앱 노드 | 퍼블릭 서브넷 10.30.1.0/24 | k3s: nginx, gateway ×2, collector, publisher, spark, alert-consumer, Prometheus·Grafana | m5.xlarge |
-| 데이터 노드 | 프라이빗 서브넷 10.30.2.0/24 | Docker Compose: MongoDB(rs0), Redis(AOF), Kafka, ClickHouse | m5.2xlarge |
-
-- 외부에서 들어오는 길은 nginx 하나다. 보안 그룹은 등록한 IP만 허용하고 22 포트는 열지 않았다.
-- `/admin`, `/grafana`는 nginx Basic Auth로 막고, `/docs`(Swagger)는 차단했다.
-- 서버 접속은 SSM Session Manager로만 한다. 데이터 노드는 NAT 없이 SSM 인터페이스 엔드포인트로 접속하고, 패키지와 이미지는 S3 게이트웨이 엔드포인트로 받는다.
-- 배포 중 서버에서만 바꾼 설정은 [AWS 배포 변경 사항](docs/AWS_DEPLOY_CHANGES_20261129.md)에 정리하고 레포에 반영했다.
-
-#### 1차 침지 (Docker Compose 단일 노드, 2026-11-21~22, 수집 25시간 43분)
-
-메인넷 실데이터를 25시간 43분 동안 수집했다. 재검증에서 아래 7개 항목을 확인했고 모두 충족했다.
-
-| 확인 항목 | 실측 |
-|---|---|
-| 연결이 끊기지 않는다 | WebSocket 연결 1회, 끊김 0회 |
-| 수집이 멈춘 구간이 없다 | 상태 기록 1,420회, 간격 중앙값 62초 · 최대 83초 (1분 주기) |
-| 받은 데이터가 깨지지 않는다 | 파싱 오류 0건 |
-| 중간에 새는 건이 없다 | `받음 = 전송 + 소액 제외`, `전송 = 승인 + 보류` 항등식 성립 |
-| 저장소끼리 건수가 맞는다 | 전송 대상 494,458건 = MongoDB 494,458건 = ClickHouse 494,458행 |
-| 실시간에 가깝다 | 블록 생성 → 수집 지연 p50 2초 · p95 3초 · 최대 14초 |
-| 자원이 감당 가능하다 | 컨테이너 CPU 합 최대 약 4.1코어, 컨테이너별 메모리 최대 약 1.2GiB 이하 |
-
-Kafka·ClickHouse의 순간 CPU 상승이 커서, 이를 근거로 앱 노드와 데이터 노드를 나누는 k3s 2노드 구성을 설계했다. 원본은 S3에서 다시 내려받아 재검증 스크립트로 같은 결과를 확인했다. [1차 침지 재검증 보고서](docs/AWS_SOAK_TEST_20261121_REPORT.md) · [재검증 출력](docs/evidence/soak1_reverify_output.txt)
-
-#### 2차 침지 (k3s 2노드, 2026-11-24~25, 수집 5시간 25분)
-
-메인넷 실데이터를 5시간 25분 수집했고(원본 176,137건), MongoDB와 ClickHouse의 거래 건수는 146,259건으로 서로 일치했다. 이후 공급자 연결이 끊기고 재접속이 HTTP 429로 거부되어 수집이 멈췄다(한계 ②-4). [2차 침지 점검 보고서](docs/AWS_SOAK_TEST_20261125_REPORT.md) · [데이터 통계 보고서](docs/DATASET_STATISTICS_20261125_REPORT.md)
-
-#### k3s 무중단 시험 (2026-11-29)
-
-90초 동안 초당 10건씩 요청을 보내고 15초 시점에 gateway 파드 1개를 정상 종료했다. 요청 893건 중 실패 0건, 교체 파드 Ready까지 8.05초, 승인 응답 p95 10.8 ms였다. [결과 JSON](docs/evidence/recovery_demo_20261129.json)
-
-| 주입한 장애 | 요청 실패 | 결과별 요청 | 교체 파드 준비 |
-|---|---|---|---|
-| ![](docs/evidence/recovery_injected_fault.png) | ![](docs/evidence/recovery_http_failures.png) | ![](docs/evidence/recovery_requests_by_result.png) | ![](docs/evidence/recovery_ready_time.png) |
-
-![시험 결과 요약](docs/evidence/recovery_json_summary.png)
-
-무중단 시험은 gateway HTTP 응답과 교체 파드 준비까지 확인한 것이다. 강제 종료·노드 장애·DB 정합성은 범위에 포함하지 않았다.
+| 1차 침지 (11/21~22) | 단일 노드 | 수집 25시간 43분, 연결 끊김 0, 전송 494,458건 = MongoDB = ClickHouse | [soak/20261121](docs/tests/soak/20261121_aws_soak1/README.md) |
+| 2차 침지 (11/24~25) | k3s 2노드 | 수집 5시간 25분, MongoDB·ClickHouse 146,259건 일치. 이후 공급자 429로 수집 중단(한계 ②-4) | [soak/20261124](docs/tests/soak/20261124_aws_soak2/README.md) |
+| 무중단 운영 (11/29) | k3s 2노드 | 부하 중 gateway 파드 1개 종료, 요청 893건 실패 0, 복구 8.05초 | [k3s_recovery/20261129](docs/tests/k3s_recovery/20261129_recovery/README.md) |
 
 ---
 
@@ -365,7 +326,7 @@ Kafka·ClickHouse의 순간 CPU 상승이 커서, 이를 근거로 앱 노드와
 | 분석관 업무 단축 | 사건마다 판정 근거, 기준값, Spark 재계산, 자금 흐름 그래프, STR 초안을 한 화면에 모아 준다 |
 | 감사 추적 | 자동 동결과 직원 조치가 모두 사유와 함께 감사 원장에 남는다 |
 | 운영 신뢰성 | outbox·중복 방지·체크포인트로 장애가 나도 경보가 빠지거나 두 번 반영되지 않는다 |
-| 실데이터 검증 | 메인넷 실데이터로 25시간 이상 연속 수집하고, 원본·MongoDB·ClickHouse 적재 건수가 일치함을 확인했다 (2-4) |
+| 실데이터 검증 | AWS 침지에서 메인넷 실데이터를 25시간 넘게 연속 수집하고, 원본·MongoDB·ClickHouse 적재 건수가 일치함을 확인했다 |
 
 ### 3-2 한계와 발전 가능성
 
@@ -418,29 +379,36 @@ Kafka·ClickHouse의 순간 CPU 상승이 커서, 이를 근거로 앱 노드와
 
 > **발전 방향** : Mongo 3대 replica set 생성과 정기 백업, Redis 복제. 동결 상태는 ClickHouse의 동결 이벤트나 Mongo 기록으로 다시 만들 수 있게 하고, ClickHouse는 외부 저장소(S3 등)에 따로 백업
 
+
 **4. 수집기 연결이 끊기면 스스로 복구하지 못한다**
 
-- 2차 침지에서 수집 5시간 25분 후 공급자(Alchemy) 연결이 끊기고, 이후 HTTP 429로 재접속이 계속 거부되어 24시간 넘게 실데이터가 들어오지 않았다. 끊긴 구간의 거래를 다시 받아 오는 기능(백필)도 없다.
+- 2차 침지에서 수집 5시간 25분 뒤 공급자 연결이 끊기고 HTTP 429로 재접속이 계속 거부됐다. 끊긴 구간을 다시 받아 오는 기능(백필)도 없다.
 
-> **발전 방향** : 재접속 간격을 늘려 가며 재시도하고 실패가 길어지면 알림, 마지막으로 받은 블록부터 다시 받아 빈 구간 채우기, 수집 신선도(마지막 수신 시각) 경보
+> **발전 방향** : 재접속 간격을 늘려 가며 재시도, 마지막 블록부터 다시 받아 빈 구간 채우기, 수집이 멈추면 경보
 
 **5. 위험 지갑 접촉(L5)이 과다 탐지된다**
 
-- L5가 블랙리스트뿐 아니라 시스템이 자동 동결한 지갑(L1·L2·L8)의 거래 상대까지 위험 접촉으로 판정했다. 실데이터에서 자동 동결이 생기면 거래가 많은 상대 지갑(거래소·서비스 지갑으로 추정)이 연쇄로 잡혀, AWS 시연 환경에서 30분 동안 사건 106건 중 96건이 L5였다. 시연 환경은 `L5_EXPOSURE=confirmed`로 바꿔 직원이 확정한 동결과 블랙리스트만 근거로 쓰게 했다.
+- 자동 동결 지갑의 거래 상대까지 L5로 잡혀, AWS 시연 환경 30분 동안 사건 106건 중 96건이 L5였다. 시연은 `L5_EXPOSURE=confirmed`로 직원 확정 동결과 블랙리스트만 근거로 쓰게 했다.
 
-> **발전 방향** : 위험 근거를 확정(블랙리스트·직원 확정 동결)과 미확정(자동 동결)으로 나눠 가중치를 다르게 두고, 거래소·서비스 지갑은 라벨로 분리해 금액·홉 수 기준을 함께 적용
+> **발전 방향** : 확정(블랙리스트·직원 동결)과 미확정(자동 동결) 근거를 나눠 가중치를 달리 두고, 거래소·서비스 지갑은 라벨로 분리
 
-**6. 체인 재구성(reorg)으로 교체된 블록의 거래가 정상 거래로 남는다**
+**6. 체인 재구성(reorg)으로 교체된 블록의 거래가 남는다**
 
-- 1차 침지 원본에서 같은 블록 번호가 다른 블록으로 교체된 경우가 4번 있었다. 수집기는 교체 전 블록의 거래 143건을 `removed` 표시 없이 정상 거래로 기록했고, 그중 138건은 교체 후 블록에 다른 `log_index`로 다시 들어왔다. 중복 판정 키가 `(tx_hash, log_index)`라 이 138건을 같은 거래로 보지 못하고, 반대로 서로 다른 거래 2건을 중복으로 오판했다. 0.01 USDT 이상 131건이 게이트웨이로 전송됐다(25시간 전송 대상의 약 0.03%). [1차 침지 재검증 보고서 2.3절](docs/AWS_SOAK_TEST_20261121_REPORT.md)
+- 1차 침지에서 블록이 4번 교체됐고, 교체 전 블록의 거래 143건이 정상 거래로 기록됐다. 중복 판정 키 `(tx_hash, log_index)`로는 다시 들어온 같은 거래를 걸러내지 못했다.
 
-> **발전 방향** : 몇 블록 확정을 기다린 뒤 처리하거나, 블록 해시를 함께 저장해 교체된 블록의 거래를 되돌리기, 중복 키에 블록 해시 포함
+> **발전 방향** : 몇 블록 확정을 기다린 뒤 처리하거나 블록 해시를 함께 저장해 교체된 거래를 되돌리기
 
 **7. AWS 외부 접속이 HTTP다**
 
-- PoC 환경이라 외부 접속은 HTTP다. HTTPS를 적용하려면 도메인 구매, 인증서 발급, 고정 IP(탄력적 IP)가 필요한데, 예산과 일정 안에서 우선순위를 낮췄다. 대신 접속을 등록한 IP로 제한하고 관리 화면은 Basic Auth로 보호해 노출을 줄였다.
+- HTTPS에 필요한 도메인·인증서·고정 IP는 예산과 일정상 미뤘다. 대신 접속을 등록한 IP로 제한하고 관리 화면은 Basic Auth로 막았다.
 
-> **발전 방향** : 도메인과 탄력적 IP를 연결하고 인증서(ACM 또는 Let's Encrypt)로 HTTPS 전환, 관리자 계정별 인증과 다중 인증(SSO), 비밀값은 Parameter Store로 이전
+> **발전 방향** : 도메인과 탄력적 IP를 연결하고 인증서로 HTTPS 전환
+
+**8. 배포가 수동이다**
+
+- 커밋 묶음을 S3에 올리고 앱 노드에서 이미지를 빌드해 k3s에 넣는 과정을 손으로 했다.
+
+> **발전 방향** : GitHub Actions로 테스트·이미지 빌드, 이미지 레지스트리(ECR)에 올린 뒤 k3s에 자동 반영하는 테스트·빌드·배포 자동화(CI/CD)
 
 ---
 
@@ -456,7 +424,7 @@ Kafka·ClickHouse의 순간 CPU 상승이 커서, 이를 근거로 앱 노드와
 
 #### 총정리
 
-AEGIS-FDS는 이더리움 메인넷 USDT 실거래 위에서 **"송금 순간에 막는 1단계"와 "쌓인 패턴으로 잡는 2단계"가 하나의 흐름으로 동작함**을 확인한 프로젝트이다. 수집 → 게이트웨이 판정 → Kafka 전달 → Spark 장기 분석 → 사건 생성·자동 동결 → 관제 화면의 조치·STR 초안까지 끊기지 않고 이어졌고, AWS에서 25시간 연속 수집과 장애 상황(Kafka·Spark 중지, 같은 경보 재전송)에서도 경보가 빠지거나 두 번 반영되지 않음을 확인했다.
+AEGIS-FDS는 이더리움 메인넷 USDT 실거래 위에서 **"송금 순간에 막는 1단계"와 "쌓인 패턴으로 잡는 2단계"가 하나의 흐름으로 동작함**을 확인한 프로젝트이다. 수집 → 게이트웨이 판정 → Kafka 전달 → Spark 장기 분석 → 사건 생성·자동 동결 → 관제 화면의 조치·STR 초안까지 끊기지 않고 이어졌다. AWS 침지에서 25시간 43분 연속 수집을, k3s 무중단 시험에서 gateway 파드 1개가 내려가도 요청 실패가 0건임을 확인했고, 장애 상황(Kafka·Spark 중지, 같은 경보 재전송)에서도 경보가 빠지거나 두 번 반영되지 않았다.
 
 남은 한계는 세 가지로 정리된다.
 
@@ -541,15 +509,10 @@ docker logs aegis-spark --tail 30
 |---|---|
 | [`fds/README.md`](fds/README.md) | 탐지 백엔드 상세 (검사 순서, 룰, 직원 API, 저장소, 운영 명령) |
 | [`docs/API_SPECIFICATION.md`](docs/API_SPECIFICATION.md) | 관제 웹이 부르는 직원 API 명세 |
-| [`docs/AWS_SOAK_TEST_20261121_REPORT.md`](docs/AWS_SOAK_TEST_20261121_REPORT.md) | AWS 1차 침지(수집 25시간 43분) 원본 복구·재검증 보고서 |
-| [`docs/AWS_SOAK_TEST_20261125_REPORT.md`](docs/AWS_SOAK_TEST_20261125_REPORT.md) | AWS 2차 침지(k3s, 수집 5시간 25분) 점검 보고서 |
-| [`docs/DATASET_STATISTICS_20261125_REPORT.md`](docs/DATASET_STATISTICS_20261125_REPORT.md) | AWS 2차 침지(수집 5시간 25분) 데이터 통계 |
+| [`docs/tests/`](docs/tests/README.md) | 시험·검증 기록 (침지, k3s 무중단, 로컬 E2E, 리플레이 A/B, 로컬 녹화 통계) |
 | [`docs/AWS_DEPLOY_CHANGES_20261129.md`](docs/AWS_DEPLOY_CHANGES_20261129.md) | AWS 배포 중 바뀐 설정과 레포 반영 |
-| [`docs/evidence/recovery_demo_20261129.json`](docs/evidence/recovery_demo_20261129.json) | k3s 무중단 시험 결과 |
-| [`docs/DATASET_31H_STATISTICS_REPORT.md`](docs/DATASET_31H_STATISTICS_REPORT.md) | 메인넷 31시간 실데이터 통계 |
-| [`docs/design/`](docs/design/README.md) | 초기 기획서·아키텍처·관제 화면 시안 (11/02~11/10) |
-| [`docs/worklog/`](docs/worklog/README.md) | 작업 기록 (11/19, 11/20~22): 메인넷 E2E 검증, 리플레이 A/B 실험, AWS 구축 |
-| [`docs/evidence/20261119/`](docs/evidence/20261119/README.md) | 11/19 메인넷 E2E 검증 캡처 |
+| [`docs/design/`](docs/design/README.md) | 초기 기획서·아키텍처·관제 화면 시안 |
+| [`docs/worklog/`](docs/worklog/README.md) | 작업 기록 (11/19, 11/20~22) |
 | [`web/docs/manual.html`](web/docs/manual.html) | 관제 웹 사용자 매뉴얼 |
 | [`bots/README.md`](bots/README.md) | 봇 실행과 검증 기록 |
 
