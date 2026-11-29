@@ -28,7 +28,11 @@ from pathlib import Path
 
 # Optional local mixed-demo accounting; disabled outside bots/stream_all.py.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from bots.rate_control import record_real_ingress
+try:
+    from bots.rate_control import record_real_ingress
+except ImportError:
+    def record_real_ingress(status):
+        pass
 
 if sys.platform == "win32":
     try:
