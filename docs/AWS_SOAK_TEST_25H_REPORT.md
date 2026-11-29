@@ -1,4 +1,6 @@
 # Aegis-FDS 1차 침지 테스트(25시간) 및 온체인 데이터 통계 종합 보고서
+
+> 2026-11-29 원본 복구 후 재검증 결과는 [AWS_SOAK_TEST_20261121_REPORT.md](AWS_SOAK_TEST_20261121_REPORT.md)를 기준으로 한다.
 **문서 번호**: AEGIS-SOAK-20261123-01  
 **작성일**: 2026-11-23  
 **작성자**: Lead Architect · INFRA · BE Lead (@Baik / 백선영)  
