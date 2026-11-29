@@ -125,7 +125,7 @@ def scenarios(rid):
     S["L5"] = dict(case="L5 검토 대기 (CRITICAL)", steps=[("tx", w("L5", "X"), w("L5", "B"), 2000, 200, 10),
                                                        ("blacklist", w("L5", "X"))])
     S["L6"] = dict(case="L6 검토 대기", steps=[("whitelist", w("L6", "A"), ["R01"])]
-                   + [("tx", w("L6", "A"), w("L6", "B"), 100, 200, 3)] * 22)
+                   + [("tx", w("L6", "A"), w("L6", "B"), 100, 200, 310)] + [("tx", w("L6", "A"), w("L6", "B"), 100, 200, 3)] * 22)
     S["L7"] = dict(case="L7 검토 대기", steps=[("whitelist", w("L7", "A"), ["R01", "R04"])]
                    + [("tx", w("L7", "A"), w("L7", f"N{i:02d}"), 100, 200, 3) for i in range(1, 23)])
     S["L8"] = dict(case="L8 자동 동결", steps=[("tx", w("L8", "A"), w("L8", "B"), 1500, 200, 10),
