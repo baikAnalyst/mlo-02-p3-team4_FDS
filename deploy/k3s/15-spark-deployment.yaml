@@ -51,6 +51,10 @@ spec:
             - secretRef:
                 name: aegis-env
           env:
+            - name: PYTHONPATH
+              value: /app
+            - name: L5_EXPOSURE
+              value: confirmed
             - name: CHECKPOINT_DIR
               value: /checkpoints/detector
             - name: STARTING_OFFSETS

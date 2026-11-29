@@ -20,10 +20,15 @@ spec:
       labels:
         app: gateway
     spec:
+      terminationGracePeriodSeconds: 45
       containers:
         - name: gateway
           image: aegis-gateway:latest
           imagePullPolicy: Never
+          lifecycle:
+            preStop:
+              exec:
+                command: ["python", "-c", "import time; time.sleep(5)"]
           ports:
             - containerPort: 8000
           envFrom:

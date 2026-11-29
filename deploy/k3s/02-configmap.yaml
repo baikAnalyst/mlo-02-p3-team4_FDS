@@ -92,10 +92,12 @@ data:
         location /grafana/ {
             auth_basic "Aegis-FDS Monitoring";
             auth_basic_user_file /etc/nginx/.htpasswd;
-            proxy_pass http://mon-grafana.monitoring.svc.cluster.local:80/;
+            proxy_pass http://mon-grafana.monitoring.svc.cluster.local;
             proxy_set_header Host $host;
-            proxy_set_header X-Real-IP $remote_addr;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_http_version 1.1;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection "upgrade";
         }
 
         # 7) 보안 잠금: Swagger / OpenAPI 문서 외부 노출 차단

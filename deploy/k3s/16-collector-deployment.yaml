@@ -23,15 +23,21 @@ spec:
           image: aegis-collector:latest
           imagePullPolicy: Never
           command: ["python", "-m", "collector.collector_alchemy"]
+          args: ["--record", "data/onchain"]
           envFrom:
             - configMapRef:
                 name: aegis-config
             - secretRef:
                 name: aegis-env   # GATEWAY_API_KEY, ALCHEMY_WSS_URL
           env:
+            - name: PYTHONPATH
+              value: /app
             # 수집기 코드가 읽는 이름은 FASTAPI_URL (collector_alchemy.py). .env의 localhost 값보다 여기 값이 우선한다.
             - name: FASTAPI_URL
               value: "http://gateway:8000/api/v1/transfers"
+          volumeMounts:
+            - mountPath: /app/data
+              name: onchain-data
           resources:
             requests:
               cpu: 150m
@@ -39,3 +45,8 @@ spec:
             limits:
               cpu: 300m
               memory: 512Mi
+      volumes:
+        - name: onchain-data
+          hostPath:
+            path: /home/ubuntu/aegis-fds/data
+            type: DirectoryOrCreate
