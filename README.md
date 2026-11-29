@@ -15,6 +15,7 @@ USDT 송금에서 이상거래를 실시간으로 찾아 지갑을 보류·동�
    - [2-1 아키텍처와 기술 스택](#2-1-아키텍처와-기술-스택)
    - [2-2 관리자 대시보드](#2-2-관리자-대시보드)
    - [2-3 안정성 검증 (지연 이벤트 · 장애 복구 · 장기 가동)](#2-3-안정성-검증)
+   - [2-4 AWS 배포와 운영 검증](#2-4-aws-배포와-운영-검증)
 3. [마무리](#3-마무리)
    - [3-1 프로젝트의 목적과 기대 효과](#3-1-프로젝트의-목적과-기대-효과)
    - [3-2 한계와 발전 가능성](#3-2-한계와-발전-가능성)
@@ -42,7 +43,7 @@ AEGIS-FDS는 이더리움 메인넷 USDT 거래와 시뮬레이터 봇 거래를
 
 | 이름 | 역할 | 담당 |
 |---|---|---|
-| 백선영 | INFRA · 아키텍트 · PM | 전체 설계·일정, 배포(`deploy/`), compose, 수집기(`collector/`) |
+| 백선영 | INFRA · 아키텍트 · PM | 전체 설계·일정, AWS·k3s 인프라와 배포(`deploy/`), 수집기(`collector/`), 봇(`bots/`), 침지·무중단 검증 |
 | 황유민 | DE · BE | 탐지 룰 기반 전체 기능 구현/ 데이터베이스 설계, Publisher·경보 소비자, 게이트웨이·직원 API(`fds/`) |
 | 박은서, 장기욱 | FE | React 기반 송금·관제 웹(web/), 송금 UI, 관리자 대시보드, 거래·사건 관리, 자금 흐름 시각화, 통계 분석, FastAPI·WebSocket 연동(`web/`) |
 
@@ -65,6 +66,9 @@ aegis-fds/
 │  └─ data/              데이터 노드(Redis·Mongo·Kafka·ClickHouse) 분리용 compose
 ├─ scripts/              오프라인 검사 (금액 기준, 봇 혼합 비율, 리플레이 입력)
 ├─ docs/                 API 명세, 테스트·데이터 보고서, 검증 캡처
+│  ├─ architecture/      AWS 아키텍처 그림
+│  ├─ design/            초기 기획서·아키텍처·관제 화면 시안
+│  └─ worklog/           작업 기록 (11/19, 11/20~22)
 └─ docker-compose.yml    로컬 전체 실행
 ```
 
@@ -290,13 +294,61 @@ React + Vite로 만든 관제 콘솔이다. 게이트웨이의 직원 API와 Web
 | Kafka 약 50초 중지 | 경보가 `PENDING`으로 대기했다가 복구 후 전달, 사건 1개 |
 | 체크포인트를 새로 잡음 (배치 번호 0부터) | 예전 경보 3,001개와 번호가 겹치는 조건에서도 새 경보가 사건·동결로 반영 |
 
-#### 장기 가동 (AWS 25시간 침지 테스트)
+#### 장기 가동 (AWS 1차 침지, 수집 25시간 43분)
 
-[`docs/AWS_SOAK_TEST_25H_REPORT.md`](docs/AWS_SOAK_TEST_25H_REPORT.md)
+[`docs/AWS_SOAK_TEST_20261121_REPORT.md`](docs/AWS_SOAK_TEST_20261121_REPORT.md)
 
-- AWS EC2 단일 노드에서 메인넷 실데이터로 25시간 26분 무중단 가동, 판정 **합격**.
-- 온체인 WebSocket 연결 끊김 0건, 게이트웨이 크래시 0건.
+- AWS EC2 단일 노드에서 메인넷 실데이터로 25시간 43분 연속 수집. 재검증에서 확인한 7개 항목을 모두 충족했다 (2-4).
+- 온체인 WebSocket 연결 끊김 0건, 전송 대상 494,458건이 MongoDB·ClickHouse 건수와 일치.
 - Kafka·ClickHouse의 순간 CPU 상승을 확인하고, 그 결과를 근거로 앱 노드와 데이터 노드를 나누는 k3s 2노드 배포를 설계했다.
+
+### 2-4 AWS 배포와 운영 검증
+
+![AWS 아키텍처](docs/architecture/aws_architecture.png)
+
+서울 리전에 전용 VPC를 만들고 앱 노드와 데이터 노드를 서브넷으로 나눴다. VPC·서브넷·보안 그룹·IAM 역할·엔드포인트는 CloudFormation 템플릿 하나로 만든다.
+
+| 노드 | 위치 | 구성 | 인스턴스 |
+|---|---|---|---|
+| 앱 노드 | 퍼블릭 서브넷 10.30.1.0/24 | k3s: nginx, gateway ×2, collector, publisher, spark, alert-consumer, Prometheus·Grafana | m5.xlarge |
+| 데이터 노드 | 프라이빗 서브넷 10.30.2.0/24 | Docker Compose: MongoDB(rs0), Redis(AOF), Kafka, ClickHouse | m5.2xlarge |
+
+- 외부에서 들어오는 길은 nginx 하나다. 보안 그룹은 등록한 IP만 허용하고 22 포트는 열지 않았다.
+- `/admin`, `/grafana`는 nginx Basic Auth로 막고, `/docs`(Swagger)는 차단했다.
+- 서버 접속은 SSM Session Manager로만 한다. 데이터 노드는 NAT 없이 SSM 인터페이스 엔드포인트로 접속하고, 패키지와 이미지는 S3 게이트웨이 엔드포인트로 받는다.
+- 배포 중 서버에서만 바꾼 설정은 [AWS 배포 변경 사항](docs/AWS_DEPLOY_CHANGES_20261129.md)에 정리하고 레포에 반영했다.
+
+#### 1차 침지 (Docker Compose 단일 노드, 2026-11-21~22, 수집 25시간 43분)
+
+메인넷 실데이터를 25시간 43분 동안 수집했다. 재검증에서 아래 7개 항목을 확인했고 모두 충족했다.
+
+| 확인 항목 | 실측 |
+|---|---|
+| 연결이 끊기지 않는다 | WebSocket 연결 1회, 끊김 0회 |
+| 수집이 멈춘 구간이 없다 | 상태 기록 1,420회, 간격 중앙값 62초 · 최대 83초 (1분 주기) |
+| 받은 데이터가 깨지지 않는다 | 파싱 오류 0건 |
+| 중간에 새는 건이 없다 | `받음 = 전송 + 소액 제외`, `전송 = 승인 + 보류` 항등식 성립 |
+| 저장소끼리 건수가 맞는다 | 전송 대상 494,458건 = MongoDB 494,458건 = ClickHouse 494,458행 |
+| 실시간에 가깝다 | 블록 생성 → 수집 지연 p50 2초 · p95 3초 · 최대 14초 |
+| 자원이 감당 가능하다 | 컨테이너 CPU 합 최대 약 4.1코어, 컨테이너별 메모리 최대 약 1.2GiB 이하 |
+
+Kafka·ClickHouse의 순간 CPU 상승이 커서, 이를 근거로 앱 노드와 데이터 노드를 나누는 k3s 2노드 구성을 설계했다. 원본은 S3에서 다시 내려받아 재검증 스크립트로 같은 결과를 확인했다. [1차 침지 재검증 보고서](docs/AWS_SOAK_TEST_20261121_REPORT.md) · [재검증 출력](docs/evidence/soak1_reverify_output.txt)
+
+#### 2차 침지 (k3s 2노드, 2026-11-24~25, 수집 5시간 25분)
+
+메인넷 실데이터를 5시간 25분 수집했고(원본 176,137건), MongoDB와 ClickHouse의 거래 건수는 146,259건으로 서로 일치했다. 이후 공급자 연결이 끊기고 재접속이 HTTP 429로 거부되어 수집이 멈췄다(한계 ②-4). [2차 침지 점검 보고서](docs/AWS_SOAK_TEST_20261125_REPORT.md) · [데이터 통계 보고서](docs/DATASET_STATISTICS_20261125_REPORT.md)
+
+#### k3s 무중단 시험 (2026-11-29)
+
+90초 동안 초당 10건씩 요청을 보내고 15초 시점에 gateway 파드 1개를 정상 종료했다. 요청 893건 중 실패 0건, 교체 파드 Ready까지 8.05초, 승인 응답 p95 10.8 ms였다. [결과 JSON](docs/evidence/recovery_demo_20261129.json)
+
+| 주입한 장애 | 요청 실패 | 결과별 요청 | 교체 파드 준비 |
+|---|---|---|---|
+| ![](docs/evidence/recovery_injected_fault.png) | ![](docs/evidence/recovery_http_failures.png) | ![](docs/evidence/recovery_requests_by_result.png) | ![](docs/evidence/recovery_ready_time.png) |
+
+![시험 결과 요약](docs/evidence/recovery_json_summary.png)
+
+무중단 시험은 gateway HTTP 응답과 교체 파드 준비까지 확인한 것이다. 강제 종료·노드 장애·DB 정합성은 범위에 포함하지 않았다.
 
 ---
 
@@ -313,7 +365,7 @@ React + Vite로 만든 관제 콘솔이다. 게이트웨이의 직원 API와 Web
 | 분석관 업무 단축 | 사건마다 판정 근거, 기준값, Spark 재계산, 자금 흐름 그래프, STR 초안을 한 화면에 모아 준다 |
 | 감사 추적 | 자동 동결과 직원 조치가 모두 사유와 함께 감사 원장에 남는다 |
 | 운영 신뢰성 | outbox·중복 방지·체크포인트로 장애가 나도 경보가 빠지거나 두 번 반영되지 않는다 |
-| 실데이터 검증 | 메인넷 86만 건 규모에서 25시간 무중단 가동을 확인했다 |
+| 실데이터 검증 | 메인넷 실데이터로 25시간 이상 연속 수집하고, 원본·MongoDB·ClickHouse 적재 건수가 일치함을 확인했다 (2-4) |
 
 ### 3-2 한계와 발전 가능성
 
@@ -366,6 +418,30 @@ React + Vite로 만든 관제 콘솔이다. 게이트웨이의 직원 API와 Web
 
 > **발전 방향** : Mongo 3대 replica set 생성과 정기 백업, Redis 복제. 동결 상태는 ClickHouse의 동결 이벤트나 Mongo 기록으로 다시 만들 수 있게 하고, ClickHouse는 외부 저장소(S3 등)에 따로 백업
 
+**4. 수집기 연결이 끊기면 스스로 복구하지 못한다**
+
+- 2차 침지에서 수집 5시간 25분 후 공급자(Alchemy) 연결이 끊기고, 이후 HTTP 429로 재접속이 계속 거부되어 24시간 넘게 실데이터가 들어오지 않았다. 끊긴 구간의 거래를 다시 받아 오는 기능(백필)도 없다.
+
+> **발전 방향** : 재접속 간격을 늘려 가며 재시도하고 실패가 길어지면 알림, 마지막으로 받은 블록부터 다시 받아 빈 구간 채우기, 수집 신선도(마지막 수신 시각) 경보
+
+**5. 위험 지갑 접촉(L5)이 과다 탐지된다**
+
+- L5가 블랙리스트뿐 아니라 시스템이 자동 동결한 지갑(L1·L2·L8)의 거래 상대까지 위험 접촉으로 판정했다. 실데이터에서 자동 동결이 생기면 거래가 많은 상대 지갑(거래소·서비스 지갑으로 추정)이 연쇄로 잡혀, AWS 시연 환경에서 30분 동안 사건 106건 중 96건이 L5였다. 시연 환경은 `L5_EXPOSURE=confirmed`로 바꿔 직원이 확정한 동결과 블랙리스트만 근거로 쓰게 했다.
+
+> **발전 방향** : 위험 근거를 확정(블랙리스트·직원 확정 동결)과 미확정(자동 동결)으로 나눠 가중치를 다르게 두고, 거래소·서비스 지갑은 라벨로 분리해 금액·홉 수 기준을 함께 적용
+
+**6. 체인 재구성(reorg)으로 교체된 블록의 거래가 정상 거래로 남는다**
+
+- 1차 침지 원본에서 같은 블록 번호가 다른 블록으로 교체된 경우가 4번 있었다. 수집기는 교체 전 블록의 거래 143건을 `removed` 표시 없이 정상 거래로 기록했고, 그중 138건은 교체 후 블록에 다른 `log_index`로 다시 들어왔다. 중복 판정 키가 `(tx_hash, log_index)`라 이 138건을 같은 거래로 보지 못하고, 반대로 서로 다른 거래 2건을 중복으로 오판했다. 0.01 USDT 이상 131건이 게이트웨이로 전송됐다(25시간 전송 대상의 약 0.03%). [1차 침지 재검증 보고서 2.3절](docs/AWS_SOAK_TEST_20261121_REPORT.md)
+
+> **발전 방향** : 몇 블록 확정을 기다린 뒤 처리하거나, 블록 해시를 함께 저장해 교체된 블록의 거래를 되돌리기, 중복 키에 블록 해시 포함
+
+**7. AWS 외부 접속이 HTTP다**
+
+- PoC 환경이라 외부 접속은 HTTP다. HTTPS를 적용하려면 도메인 구매, 인증서 발급, 고정 IP(탄력적 IP)가 필요한데, 예산과 일정 안에서 우선순위를 낮췄다. 대신 접속을 등록한 IP로 제한하고 관리 화면은 Basic Auth로 보호해 노출을 줄였다.
+
+> **발전 방향** : 도메인과 탄력적 IP를 연결하고 인증서(ACM 또는 Let's Encrypt)로 HTTPS 전환, 관리자 계정별 인증과 다중 인증(SSO), 비밀값은 Parameter Store로 이전
+
 ---
 
 #### ③ 관제 웹의 한계 (실시간 갱신)
@@ -380,7 +456,7 @@ React + Vite로 만든 관제 콘솔이다. 게이트웨이의 직원 API와 Web
 
 #### 총정리
 
-AEGIS-FDS는 이더리움 메인넷 USDT 실거래 위에서 **"송금 순간에 막는 1단계"와 "쌓인 패턴으로 잡는 2단계"가 하나의 흐름으로 동작함**을 확인한 프로젝트이다. 수집 → 게이트웨이 판정 → Kafka 전달 → Spark 장기 분석 → 사건 생성·자동 동결 → 관제 화면의 조치·STR 초안까지 끊기지 않고 이어졌고, AWS에서 25시간 무중단 가동과 장애 상황(Kafka·Spark 중지, 같은 경보 재전송)에서도 경보가 빠지거나 두 번 반영되지 않음을 확인했다.
+AEGIS-FDS는 이더리움 메인넷 USDT 실거래 위에서 **"송금 순간에 막는 1단계"와 "쌓인 패턴으로 잡는 2단계"가 하나의 흐름으로 동작함**을 확인한 프로젝트이다. 수집 → 게이트웨이 판정 → Kafka 전달 → Spark 장기 분석 → 사건 생성·자동 동결 → 관제 화면의 조치·STR 초안까지 끊기지 않고 이어졌고, AWS에서 25시간 연속 수집과 장애 상황(Kafka·Spark 중지, 같은 경보 재전송)에서도 경보가 빠지거나 두 번 반영되지 않음을 확인했다.
 
 남은 한계는 세 가지로 정리된다.
 
@@ -465,8 +541,14 @@ docker logs aegis-spark --tail 30
 |---|---|
 | [`fds/README.md`](fds/README.md) | 탐지 백엔드 상세 (검사 순서, 룰, 직원 API, 저장소, 운영 명령) |
 | [`docs/API_SPECIFICATION.md`](docs/API_SPECIFICATION.md) | 관제 웹이 부르는 직원 API 명세 |
-| [`docs/AWS_SOAK_TEST_25H_REPORT.md`](docs/AWS_SOAK_TEST_25H_REPORT.md) | AWS 25시간 침지 테스트 보고서 |
+| [`docs/AWS_SOAK_TEST_20261121_REPORT.md`](docs/AWS_SOAK_TEST_20261121_REPORT.md) | AWS 1차 침지(수집 25시간 43분) 원본 복구·재검증 보고서 |
+| [`docs/AWS_SOAK_TEST_20261125_REPORT.md`](docs/AWS_SOAK_TEST_20261125_REPORT.md) | AWS 2차 침지(k3s, 수집 5시간 25분) 점검 보고서 |
+| [`docs/DATASET_STATISTICS_20261125_REPORT.md`](docs/DATASET_STATISTICS_20261125_REPORT.md) | AWS 2차 침지(수집 5시간 25분) 데이터 통계 |
+| [`docs/AWS_DEPLOY_CHANGES_20261129.md`](docs/AWS_DEPLOY_CHANGES_20261129.md) | AWS 배포 중 바뀐 설정과 레포 반영 |
+| [`docs/evidence/recovery_demo_20261129.json`](docs/evidence/recovery_demo_20261129.json) | k3s 무중단 시험 결과 |
 | [`docs/DATASET_31H_STATISTICS_REPORT.md`](docs/DATASET_31H_STATISTICS_REPORT.md) | 메인넷 31시간 실데이터 통계 |
+| [`docs/design/`](docs/design/README.md) | 초기 기획서·아키텍처·관제 화면 시안 (11/02~11/10) |
+| [`docs/worklog/`](docs/worklog/README.md) | 작업 기록 (11/19, 11/20~22): 메인넷 E2E 검증, 리플레이 A/B 실험, AWS 구축 |
 | [`docs/evidence/20261119/`](docs/evidence/20261119/README.md) | 11/19 메인넷 E2E 검증 캡처 |
 | [`web/docs/manual.html`](web/docs/manual.html) | 관제 웹 사용자 매뉴얼 |
 | [`bots/README.md`](bots/README.md) | 봇 실행과 검증 기록 |
