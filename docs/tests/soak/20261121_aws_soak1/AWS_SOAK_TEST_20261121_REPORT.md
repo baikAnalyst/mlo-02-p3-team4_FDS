@@ -4,7 +4,7 @@
 **작성일**: 2026-11-29 KST
 **대상**: AWS 1차 침지 서버 `aegis-poc` (Docker Compose, m5.2xlarge, 서울 리전)
 **근거**: 1차 침지 서버 디스크에서 2026-11-29에 꺼낸 원본 묶음 `soak1_20261121.tar.gz`
-**관련 문서**: [2차 침지 점검 보고서](AWS_SOAK_TEST_20261125_REPORT.md), [데이터 통계 보고서](DATASET_STATISTICS_20261125_REPORT.md)
+**관련 문서**: [2차 침지 점검 보고서](../20261124_aws_soak2/AWS_SOAK_TEST_20261125_REPORT.md), [데이터 통계 보고서](../20261124_aws_soak2/DATASET_STATISTICS_20261125_REPORT.md)
 
 ## 1. 판정
 
@@ -178,4 +178,4 @@ python scripts/reverify_soak1.py <soak1_20261121.tar.gz를 푼 폴더>
 
 스크립트는 2·3·4절의 원본 통계, 연결 기록, 자원 표를 그대로 출력한다. DB 건수는 2026-11-29 SSM에서 `mongosh countDocuments`와 ClickHouse `system.tables`의 `total_rows`로 조회했으며, 조회 결과는 묶음 안 `soak1_db_counts.txt`에 남아 있다. 자격증명은 이 보고서와 묶음에 포함하지 않았다.
 
-2026-11-30 같은 묶음을 내려받아 다시 실행한 출력은 [docs/evidence/soak1_reverify_output.txt](evidence/soak1_reverify_output.txt)에 있다.
+2026-11-30 같은 묶음을 내려받아 다시 실행한 출력은 [docs/tests/soak/20261121_aws_soak1/soak1_reverify_output.txt](soak1_reverify_output.txt)에 있다.
