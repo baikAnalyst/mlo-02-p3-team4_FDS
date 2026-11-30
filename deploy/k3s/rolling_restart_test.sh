@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # 게이트웨이 롤링 재시작 중 요청 실패 확인
 # - 목적: kubectl rollout restart deployment/gateway 동안 요청이 끊기지 않는지 확인 (목표: 실패 0건)
-# - 입력: 인자 1 확인 주소(기본 http://localhost/ready), 인자 2 시간(초, 기본 30), 인자 3 초당 요청 수(기본 10)
+# - 입력: 인자 1 확인 주소(기본: 게이트웨이 Service의 /ready), 인자 2 시간(초, 기본 30), 인자 3 초당 요청 수(기본 10)
 # - 출력: 성공·실패 건수와 가용률
 # - 하지 않는 것: 파드 강제 종료, 노드 장애 (파드 1개 정상 종료 시험은 scripts/k3s_recovery_demo.py)
 # 실행: bash deploy/k3s/rolling_restart_test.sh
 set -euo pipefail
 
-TARGET_URL="${1:-http://localhost/ready}"
+TARGET_URL="${1:-}"
 DURATION_SEC="${2:-30}"
 REQ_PER_SEC="${3:-10}"
 NAMESPACE="${NAMESPACE:-aegis}"
@@ -21,6 +21,18 @@ elif command -v k3s >/dev/null 2>&1; then
 else
   echo "Error: Neither kubectl nor k3s found." >&2
   exit 1
+fi
+
+if [ -z "${TARGET_URL}" ]; then
+  if ! GW_IP=$(${K8S} -n "${NAMESPACE}" get svc gateway -o jsonpath='{.spec.clusterIP}'); then
+    echo "Error: Failed to find gateway Service ClusterIP." >&2
+    exit 1
+  fi
+  if [ -z "${GW_IP}" ] || [ "${GW_IP}" = "None" ]; then
+    echo "Error: Gateway Service ClusterIP is unavailable." >&2
+    exit 1
+  fi
+  TARGET_URL="http://${GW_IP}:8000/ready"
 fi
 
 echo "===================================================================="
@@ -69,15 +81,17 @@ wait "${SENDER_PID}" || true
 
 # 결과 집계
 TOTAL_REQ=$(wc -l < "${TMP_RES}")
-SUCCESS_REQ=$(grep -c -E "^(200|301|302|401|403)$" "${TMP_RES}" || true)
-FAILED_REQ=$(grep -c -E "^(000|500|502|503|504)$" "${TMP_RES}" || true)
-rm -f "${TMP_RES}"
+SUCCESS_REQ=$(grep -c "^200$" "${TMP_RES}" || true)
+FAILED_REQ=$((TOTAL_REQ - SUCCESS_REQ))
 
 echo "===================================================================="
 echo " Test Results"
 echo " Total Requests  : ${TOTAL_REQ}"
 echo " Successful (OK) : ${SUCCESS_REQ}"
-echo " Failed (5xx/Err): ${FAILED_REQ}"
+echo " Failed (non-200): ${FAILED_REQ}"
+echo " Response code counts:"
+sort "${TMP_RES}" | uniq -c
+rm -f "${TMP_RES}"
 echo "===================================================================="
 
 if [ "${FAILED_REQ}" -eq 0 ] && [ "${TOTAL_REQ}" -gt 0 ]; then
