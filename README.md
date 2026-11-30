@@ -47,7 +47,7 @@ AEGIS-FDS는 이더리움 메인넷 USDT 거래와 시뮬레이터 봇 거래를
 
 | 이름 | 역할 | 담당 |
 |---|---|---|
-| 백선영 | INFRA · 아키텍트 | 전체 설계·일정, 배포(`deploy/`), compose, 수집기(`collector/`) |
+| 백선영 | INFRA · 아키텍트 | 전체 설계, 배포(`deploy/`), 수집기(`collector/`), 봇(`bots/`) |
 | 황유민 | DE · BE | 탐지 룰 기반 전체 기능 구현/ 데이터베이스 설계, Publisher·경보 소비자, 게이트웨이·직원 API(`fds/`) |
 | 박은서, 장기욱 | FE | React 기반 송금·관제 웹(web/), 송금 UI, 관리자 대시보드, 거래·사건 관리, 자금 흐름 시각화, 통계 분석, FastAPI·WebSocket 연동(`web/`) |
 
