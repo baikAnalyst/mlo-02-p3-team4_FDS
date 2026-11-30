@@ -15,11 +15,15 @@ USDT 송금에서 이상거래를 실시간으로 찾아 지갑을 보류·동�
    - [2-1 아키텍처와 기술 스택](#2-1-아키텍처와-기술-스택)
    - [2-2 관리자 대시보드](#2-2-관리자-대시보드)
    - [2-3 안정성 검증 (지연 이벤트 · 장애 복구 · 장기 가동)](#2-3-안정성-검증)
-   - [2-4 AWS 배포와 운영 검증](#2-4-aws-배포와-운영-검증)
 3. [마무리](#3-마무리)
    - [3-1 프로젝트의 목적과 기대 효과](#3-1-프로젝트의-목적과-기대-효과)
    - [3-2 한계와 발전 가능성](#3-2-한계와-발전-가능성)
-4. [부록: 실행 방법 · 문서 모음](#4-부록)
+4. [배포 및 실행](#4-배포-및-실행)
+   - [로컬 실행](#로컬-실행)
+   - [AWS 배포와 운영 검증](#aws-배포와-운영-검증)
+   - [배포](#배포)
+   - [문서 모음](#문서-모음)
+   - [공용 파일](#공용-파일)
 
 ---
 
@@ -299,18 +303,6 @@ React + Vite로 만든 관제 콘솔이다. 게이트웨이의 직원 API와 Web
 - 온체인 WebSocket 연결 끊김 0건, 전송 대상 494,458건이 MongoDB·ClickHouse 건수와 일치.
 - Kafka·ClickHouse의 순간 CPU 상승을 확인하고, 그 결과를 근거로 앱 노드와 데이터 노드를 나누는 k3s 2노드 배포를 설계했다.
 
-### 2-4 AWS 배포와 운영 검증
-
-![AWS 아키텍처](docs/architecture/aws_architecture.png)
-
-앱 노드(m5.xlarge, k3s)와 데이터 노드(m5.2xlarge, Docker Compose)를 퍼블릭·프라이빗 서브넷으로 나눴다. 외부 요청은 등록한 IP만 nginx로 받고, 서버 접속은 SSM으로만 한다. 구성과 배포 순서는 [`deploy/aws/README.md`](deploy/aws/README.md)에 있다.
-
-| 시험 | 환경 | 결과 | 기록 |
-|---|---|---|---|
-| 1차 침지 (11/21~22) | 단일 노드 | 수집 25시간 43분, 연결 끊김 0, 전송 494,458건 = MongoDB = ClickHouse | [soak/20261121](docs/tests/soak/20261121_aws_soak1/README.md) |
-| 2차 침지 (11/24~25) | k3s 2노드 | 수집 5시간 25분, MongoDB·ClickHouse 146,259건 일치. 이후 공급자 429로 수집 중단(한계 ②-4) | [soak/20261124](docs/tests/soak/20261124_aws_soak2/README.md) |
-| 무중단 운영 (11/29) | k3s 2노드 | 부하 중 gateway 파드 1개 종료, 요청 893건 실패 0, 복구 8.05초 | [k3s_recovery/20261129](docs/tests/k3s_recovery/20261129_recovery/README.md) |
-
 ---
 
 ## 3. 마무리
@@ -436,7 +428,7 @@ AEGIS-FDS는 이더리움 메인넷 USDT 실거래 위에서 **"송금 순간에
 
 ---
 
-## 4. 부록
+## 4. 배포 및 실행
 
 ### 로컬 실행
 
@@ -496,6 +488,19 @@ docker logs aegis-spark --tail 30
 | `aegis-spark` | 2단계 L1~L8 | - |
 | `aegis-kafka` | 메시지 전달 | 내부만 |
 | `aegis-redis` / `aegis-mongo` / `aegis-clickhouse` | 저장 | `127.0.0.1` 6379 / 27017 / 8123 |
+
+### AWS 배포와 운영 검증
+
+![AWS 아키텍처](docs/architecture/aws_architecture.png)
+
+앱 노드(m5.xlarge, k3s)와 데이터 노드(m5.2xlarge, Docker Compose)를 퍼블릭·프라이빗 서브넷으로 나눴다. 외부 요청은 등록한 IP만 nginx로 받고, 서버 접속은 SSM으로만 한다. 구성과 배포 순서는 [`deploy/aws/README.md`](deploy/aws/README.md)에 있다.
+
+| 시험 | 환경 | 결과 | 기록 |
+|---|---|---|---|
+| 1차 침지 (11/21~22) | 단일 노드 | 수집 25시간 43분, 연결 끊김 0, 전송 494,458건 = MongoDB = ClickHouse | [soak/20261121](docs/tests/soak/20261121_aws_soak1/README.md) |
+| 2차 침지 (11/24~25) | k3s 2노드 | 수집 5시간 25분, MongoDB·ClickHouse 146,259건 일치. 이후 공급자 429로 수집 중단(한계 ②-4) | [soak/20261124](docs/tests/soak/20261124_aws_soak2/README.md) |
+| 무중단 운영 (11/29) | k3s 2노드 | 부하 중 gateway 파드 1개 종료, 요청 893건 실패 0, 복구 8.05초 | [k3s_recovery/20261129](docs/tests/k3s_recovery/20261129_recovery/README.md) |
+
 
 ### 배포
 
