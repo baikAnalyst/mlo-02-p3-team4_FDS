@@ -19,9 +19,9 @@ USDT 송금에서 이상거래를 실시간으로 찾아 지갑을 보류·동�
    - [3-1 프로젝트의 목적과 기대 효과](#3-1-프로젝트의-목적과-기대-효과)
    - [3-2 한계와 발전 가능성](#3-2-한계와-발전-가능성)
 4. [배포 및 실행](#4-배포-및-실행)
-   - [로컬 실행](#로컬-실행)
    - [AWS 배포와 운영 검증](#aws-배포와-운영-검증)
    - [배포](#배포)
+   - [로컬 실행](#로컬-실행)
    - [문서 모음](#문서-모음)
    - [공용 파일](#공용-파일)
 
@@ -430,6 +430,24 @@ AEGIS-FDS는 이더리움 메인넷 USDT 실거래 위에서 **"송금 순간에
 
 ## 4. 배포 및 실행
 
+### AWS 배포와 운영 검증
+
+![AWS 아키텍처](docs/architecture/aws_architecture.png)
+
+앱 노드(m5.xlarge, k3s)와 데이터 노드(m5.2xlarge, Docker Compose)를 퍼블릭·프라이빗 서브넷으로 나눴다. 외부 요청은 등록한 IP만 nginx로 받고, 서버 접속은 SSM으로만 한다. 구성과 배포 순서는 [`deploy/aws/README.md`](deploy/aws/README.md)에 있다.
+
+| 시험 | 환경 | 결과 | 기록 |
+|---|---|---|---|
+| 1차 침지 (11/21~22) | 단일 노드 | 수집 25시간 43분, 연결 끊김 0, 전송 494,458건 = MongoDB = ClickHouse | [soak/20261121](docs/tests/soak/20261121_aws_soak1/README.md) |
+| 2차 침지 (11/24~25) | k3s 2노드 | 수집 5시간 25분, MongoDB·ClickHouse 146,259건 일치. 이후 공급자 429로 수집 중단(한계 ②-4) | [soak/20261124](docs/tests/soak/20261124_aws_soak2/README.md) |
+| 무중단 운영 (11/29) | k3s 2노드 | 부하 중 gateway 파드 1개 종료, 요청 893건 실패 0, 복구 8.05초 | [k3s_recovery/20261129](docs/tests/k3s_recovery/20261129_recovery/README.md) |
+
+
+### 배포
+
+- **k3s**: `docker compose build gateway spark` → [`deploy/k3s/import_images.sh`](deploy/k3s/import_images.sh) (수집기 이미지 포함) → `kubectl -n aegis create secret generic aegis-env --from-env-file=.env` → 매니페스트를 파일 번호 순서대로 적용 (`00` → `02` → `10`~`16`).
+- `spark/`·`common/`을 고치면 로컬은 Spark 재시작만으로 반영되지만, k3s는 이미지를 다시 빌드해 넣어야 한다.
+
 ### 로컬 실행
 
 필요한 것: Docker Desktop, Python 3.12 (봇·수집기), Node.js 20.19 이상 (관제 웹). 명령은 저장소 맨 위 폴더에서 실행한다.
@@ -489,25 +507,6 @@ docker logs aegis-spark --tail 30
 | `aegis-kafka` | 메시지 전달 | 내부만 |
 | `aegis-redis` / `aegis-mongo` / `aegis-clickhouse` | 저장 | `127.0.0.1` 6379 / 27017 / 8123 |
 
-### AWS 배포와 운영 검증
-
-![AWS 아키텍처](docs/architecture/aws_architecture.png)
-
-앱 노드(m5.xlarge, k3s)와 데이터 노드(m5.2xlarge, Docker Compose)를 퍼블릭·프라이빗 서브넷으로 나눴다. 외부 요청은 등록한 IP만 nginx로 받고, 서버 접속은 SSM으로만 한다. 구성과 배포 순서는 [`deploy/aws/README.md`](deploy/aws/README.md)에 있다.
-
-| 시험 | 환경 | 결과 | 기록 |
-|---|---|---|---|
-| 1차 침지 (11/21~22) | 단일 노드 | 수집 25시간 43분, 연결 끊김 0, 전송 494,458건 = MongoDB = ClickHouse | [soak/20261121](docs/tests/soak/20261121_aws_soak1/README.md) |
-| 2차 침지 (11/24~25) | k3s 2노드 | 수집 5시간 25분, MongoDB·ClickHouse 146,259건 일치. 이후 공급자 429로 수집 중단(한계 ②-4) | [soak/20261124](docs/tests/soak/20261124_aws_soak2/README.md) |
-| 무중단 운영 (11/29) | k3s 2노드 | 부하 중 gateway 파드 1개 종료, 요청 893건 실패 0, 복구 8.05초 | [k3s_recovery/20261129](docs/tests/k3s_recovery/20261129_recovery/README.md) |
-
-
-### 배포
-
-- **AWS EC2**: [`deploy/aws/README.md`](deploy/aws/README.md)
-- **k3s**: `docker compose build gateway spark` → [`deploy/k3s/import_images.sh`](deploy/k3s/import_images.sh) (수집기 이미지 포함) → `kubectl -n aegis create secret generic aegis-env --from-env-file=.env` → 매니페스트를 파일 번호 순서대로 적용 (`00` → `02` → `10`~`16`).
-- `spark/`·`common/`을 고치면 로컬은 Spark 재시작만으로 반영되지만, k3s는 이미지를 다시 빌드해 넣어야 한다.
-
 ### 문서 모음
 
 | 문서 | 내용 |
@@ -515,6 +514,7 @@ docker logs aegis-spark --tail 30
 | [`fds/README.md`](fds/README.md) | 탐지 백엔드 상세 (검사 순서, 룰, 직원 API, 저장소, 운영 명령) |
 | [`docs/API_SPECIFICATION.md`](docs/API_SPECIFICATION.md) | 관제 웹이 부르는 직원 API 명세 |
 | [`docs/tests/`](docs/tests/README.md) | 시험·검증 기록 (침지, k3s 무중단, 로컬 E2E, 리플레이 A/B, 로컬 녹화 통계) |
+| [`deploy/aws/README.md`](deploy/aws/README.md) | AWS EC2 배포 구성과 순서 |
 | [`docs/AWS_DEPLOY_CHANGES_20261129.md`](docs/AWS_DEPLOY_CHANGES_20261129.md) | AWS 배포 중 바뀐 설정과 레포 반영 |
 | [`docs/design/`](docs/design/README.md) | 초기 기획서·아키텍처·관제 화면 시안 |
 | [`docs/worklog/`](docs/worklog/README.md) | 작업 기록 (11/19, 11/20~22) |
