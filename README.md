@@ -242,6 +242,10 @@ React + Vite로 만든 관제 콘솔이다. 게이트웨이의 직원 API와 Web
 |---|---|
 | ![감사 로그](docs/images/screens/mock/06_audit.png) | ![사용자 송금 화면](docs/images/screens/mock/00_user_transfer.png) |
 
+#### 🎬 시연 영상
+
+[🎥 시연 영상 보기](https://github.com/user-attachments/assets/%610a2acfa-c1b9-44d1-a796-67613651a0ab)
+
 #### 화면 구성
 
 | 화면 | 경로 | 하는 일 | 분석관이 확인하는 것 | 주로 쓴 기술 |
@@ -265,9 +269,9 @@ React + Vite로 만든 관제 콘솔이다. 게이트웨이의 직원 API와 Web
 | 공통 UI ([`ui.jsx`](web/src/admin/ui.jsx)) | 관리자 화면 전체 | 카드·KPI·상태 배지·주소·금액·근거 막대·모달 재사용 |
 | Sonner | 조치 결과 | 알림 토스트 |
 
-#### 🎬 시연 영상
 
-[🎥 시연 영상 보기](https://github.com/user-attachments/assets/%610a2acfa-c1b9-44d1-a796-67613651a0ab)
+
+
 
 
 ### 2-3 안정성 검증
