@@ -2,6 +2,13 @@
 
 USDT 송금에서 이상거래를 실시간으로 찾아 지갑을 보류·동결하는 이상거래 탐지 시스템(FDS)
 
+## 🎬 시연 영상
+
+
+
+https://github.com/user-attachments/assets/a0a2acfa-c1b9-44d1-a796-67613651a0ab
+
+
 ---
 
 ## 목차
