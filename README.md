@@ -2,13 +2,7 @@
 
 USDT 송금에서 이상거래를 실시간으로 찾아 지갑을 보류·동결하는 이상거래 탐지 시스템(FDS)
 
-## 🎬 시연 영상
 
-
-
-| 대상 | 영상 링크 | 주요 시연 내용 |
-|---|---|---|
-| AEGIS-FDS | [🎥 시연 영상 보기](https://github.com/user-attachments/assets/%610a2acfa-c1b9-44d1-a796-67613651a0ab) | 이상거래 탐지 · 관제 화면 · STR 초안 |
 
 
 ---
@@ -270,6 +264,12 @@ React + Vite로 만든 관제 콘솔이다. 게이트웨이의 직원 API와 Web
 | TanStack Query | 모든 서버 데이터 ([`hooks.js`](web/src/admin/data/hooks.js)) | `useQuery` 조회 캐싱, `useMutation` 조치, 성공 시 자동 재조회 |
 | 공통 UI ([`ui.jsx`](web/src/admin/ui.jsx)) | 관리자 화면 전체 | 카드·KPI·상태 배지·주소·금액·근거 막대·모달 재사용 |
 | Sonner | 조치 결과 | 알림 토스트 |
+
+#### 🎬 시연 영상
+
+| 대상 | 영상 링크 | 주요 시연 내용 |
+|---|---|---|
+| AEGIS-FDS | [🎥 시연 영상 보기](https://github.com/user-attachments/assets/%610a2acfa-c1b9-44d1-a796-67613651a0ab) | 이상거래 탐지 · 관제 화면 · STR 초안 |
 
 ### 2-3 안정성 검증
 
