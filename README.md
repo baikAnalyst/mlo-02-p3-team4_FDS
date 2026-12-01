@@ -6,7 +6,9 @@ USDT 송금에서 이상거래를 실시간으로 찾아 지갑을 보류·동�
 
 
 
-https://github.com/user-attachments/assets/a0a2acfa-c1b9-44d1-a796-67613651a0ab
+| 대상 | 영상 링크 | 주요 시연 내용 |
+|---|---|---|
+| AEGIS-FDS | [🎥 시연 영상 보기](https://github.com/user-attachments/assets/%610a2acfa-c1b9-44d1-a796-67613651a0ab) | 이상거래 탐지 · 관제 화면 · STR 초안 |
 
 
 ---
