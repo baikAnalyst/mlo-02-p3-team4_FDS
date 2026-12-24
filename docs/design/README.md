@@ -6,6 +6,7 @@
 
 | 파일 | 날짜 | 내용 |
 |---|---|---|
+| [cryptodive_fds_explainer.png](cryptodive_fds_explainer.png) | 10월 말 | 프로젝트 초기 이름(CryptoDive) 때 만든 이상거래 개념 요약. 예시 룰 3개와 가상 거래 기반 구상 |
 | [20261102_project_plan_v7.4.pdf](20261102_project_plan_v7.4.pdf) | 11/02 | 상세 기획서. 6단계 로드맵, 탐지 시나리오와 근거, 기술 매핑(Kafka·Spark·MongoDB·ClickHouse·AWS·K3s), MVP 우선순위 |
 | [20261102_visual_guide.pdf](20261102_visual_guide.pdf) | 11/02 | 기획서를 그림과 비유로 풀어 쓴 팀원용 해설서 |
 | [e2e_architecture_initial.png](e2e_architecture_initial.png) | 11월 초 | 초기 E2E 데이터 흐름 (거래 생성 → 게이트웨이·Redis → Kafka → Spark → MongoDB·ClickHouse → 관제) |
