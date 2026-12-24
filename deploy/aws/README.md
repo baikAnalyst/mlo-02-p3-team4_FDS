@@ -7,7 +7,7 @@ AWS 배포는 두 가지 구성으로 진행했다. 현재 구성은 **v2 (앱 �
 | **v2 (현재)** | [`aegis-poc-v2.yaml`](aegis-poc-v2.yaml) | 앱 노드 `m5.xlarge` (Ubuntu 22.04, k3s) + 데이터 노드 `m5.2xlarge` (Amazon Linux 2023, Docker Compose) | 2차 침지, 무중단 시험, 시연 |
 | v1 | [`aegis-poc.yaml`](aegis-poc.yaml) | 단일 노드 `m5.2xlarge` (Ubuntu 22.04, Docker Compose) | 1차 침지 (수집 25시간 43분) |
 
-구성도와 검증 결과는 루트 README [2-4 AWS 배포와 운영 검증](../../README.md#2-4-aws-배포와-운영-검증)에 있다.
+구성도와 검증 결과는 팀 전체 README [AWS 배포와 운영 검증](../../docs/TEAM_README.md#aws-배포와-운영-검증)에 있다.
 
 ## 1. v2 구성 (앱 노드 + 데이터 노드)
 
